@@ -1,6 +1,8 @@
-import React, { useEffect, useState, useMemo } from "react";
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import {
   Checkbox,
   Modal,
@@ -20,25 +22,40 @@ import {
   MoonOutlined,
   CheckCircleOutlined,
 } from "@ant-design/icons";
-import "../styles/todoList.css";
 
-const TodoList = ({ toggleTheme, currentTheme }) => {
-  const [todos, setTodos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterStatus, setFilterStatus] = useState("all");
 
-  const [isAddModalVisible, setIsAddModalVisible] = useState(false);
-  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
-  const [isDeleteConfirmVisible, setIsDeleteConfirmVisible] = useState(false);
-  const [editingTodo, setEditingTodo] = useState(null);
-  const [deletingTodoId, setDeletingTodoId] = useState(null);
+export type Todo = {
+  id: number;
+  userId: number;
+  title: string;
+  completed: boolean;
+};
 
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [successModalTitle, setSuccessModalTitle] = useState("");
-  const [successModalMessage, setSuccessModalMessage] = useState("");
+type TodoListProps = {
+  toggleTheme: () => void;
+  currentTheme: "light" | "dark";
+};
+
+const TodoList: React.FC<TodoListProps> = ({ toggleTheme, currentTheme }) => {
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<Error | null>(null);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [filterStatus, setFilterStatus] = useState<
+    "all" | "completed" | "incomplete"
+  >("all");
+
+  const [isAddModalVisible, setIsAddModalVisible] = useState<boolean>(false);
+  const [isEditModalVisible, setIsEditModalVisible] = useState<boolean>(false);
+  const [isDeleteConfirmVisible, setIsDeleteConfirmVisible] =
+    useState<boolean>(false);
+  const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
+  const [deletingTodoId, setDeletingTodoId] = useState<number | null>(null);
+
+  const [showSuccessModal, setShowSuccessModal] = useState<boolean>(false);
+  const [successModalTitle, setSuccessModalTitle] = useState<string>("");
+  const [successModalMessage, setSuccessModalMessage] = useState<string>("");
 
   const [addForm] = Form.useForm();
   const [editForm] = Form.useForm();
@@ -46,7 +63,7 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
   const todosPerPage = 10;
   const BASE_URL = "https://jsonplaceholder.typicode.com/todos";
 
-  const displaySuccessModal = (title, message) => {
+  const displaySuccessModal = (title: string, message: string) => {
     setSuccessModalTitle(title);
     setSuccessModalMessage(message);
     setShowSuccessModal(true);
@@ -57,10 +74,10 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
       setLoading(true);
       setError(null);
       try {
-        const response = await axios.get(BASE_URL);
+        const response = await axios.get<Todo[]>(BASE_URL);
         setTodos(response.data);
-      } catch (err) {
-        let errorMessage = "Oops! Failed to load todos.";
+      } catch (err: unknown) {
+        let errorMessage = "Failed to load todos.";
         if (axios.isAxiosError(err)) {
           if (err.response) {
             errorMessage = `Error: ${err.response.status} - ${
@@ -71,14 +88,16 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
           } else {
             errorMessage = err.message;
           }
-        } else {
+        } else if (err instanceof Error) {
           errorMessage = err.message;
         }
+
         notification.error({
           message: "API Error",
           description: errorMessage,
           placement: "topRight",
         });
+        setError(new Error(errorMessage));
       } finally {
         setLoading(false);
       }
@@ -87,17 +106,19 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
     fetchTodos();
   }, []);
 
-  const handleAddTodo = async (values) => {
+  const handleAddTodo = async (values: { title: string }) => {
     try {
-      const response = await axios.post(BASE_URL, {
+      const response = await axios.post<Todo>(BASE_URL, {
         title: values.title,
         completed: false,
         userId: 1,
       });
-      const newTodo = {
+
+      const newTodo: Todo = {
         ...response.data,
         id: Math.max(...todos.map((t) => t.id), 200) + 1,
       };
+
       setTodos((prevTodos) => [newTodo, ...prevTodos]);
       setIsAddModalVisible(false);
       addForm.resetFields();
@@ -105,72 +126,76 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
         "Todo Added Successfully!",
         `"${values.title}" has been added. (Note: JSONPlaceholder simulates this; data is not persistent)`
       );
-    } catch (err) {
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : "Could not add todo.";
       notification.error({
         message: "Add Todo Failed",
-        description: err.message || "Could not add todo.",
+        description: errorMsg,
         placement: "topRight",
       });
     }
   };
 
-  const handleEditClick = (todo) => {
+  const handleEditClick = (todo: Todo) => {
     setEditingTodo(todo);
     editForm.setFieldsValue({ title: todo.title, completed: todo.completed });
     setIsEditModalVisible(true);
   };
 
-  const handleUpdateTodo = async (values) => {
+  const handleUpdateTodo = async (values: { title: string; completed: boolean }) => {
     if (!editingTodo) return;
     try {
-      const updatedTodoData = {
+      const updatedTodoData: Todo = {
         id: editingTodo.id,
         title: values.title,
         completed: values.completed,
         userId: editingTodo.userId,
       };
+
       await axios.put(`${BASE_URL}/${editingTodo.id}`, updatedTodoData);
+
       setTodos((prevTodos) =>
-        prevTodos.map((todo) =>
-          todo.id === editingTodo.id ? updatedTodoData : todo
-        )
+        prevTodos.map((todo) => (todo.id === editingTodo.id ? updatedTodoData : todo))
       );
+
       setIsEditModalVisible(false);
       setEditingTodo(null);
       displaySuccessModal(
-        "Todo Edited Successfully!",
-        `"${values.title}" has been updated. (Important notice: Data is not persistent as JSONPlaceholder simulates this)`
+        "Todo Updated Successfully!",
+        `"${values.title}" has been updated. (Note: JSONPlaceholder simulates this; data is not persistent)`
       );
-    } catch (err) {
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : "Could not update todo.";
       notification.error({
-        message: "Todo Update Failed",
-        description: err.message || "Could not update todo.",
+        message: "Update Todo Failed",
+        description: errorMsg,
         placement: "topRight",
       });
     }
   };
 
-  const handleDeleteClick = (id) => {
+  const handleDeleteClick = (id: number) => {
     setDeletingTodoId(id);
     setIsDeleteConfirmVisible(true);
   };
 
   const handleConfirmDelete = async () => {
     try {
+      if (deletingTodoId === null) return;
+
       await axios.delete(`${BASE_URL}/${deletingTodoId}`);
-      setTodos((prevTodos) =>
-        prevTodos.filter((todo) => todo.id !== deletingTodoId)
-      );
+      setTodos((prevTodos) => prevTodos.filter((todo) => todo.id !== deletingTodoId));
       setIsDeleteConfirmVisible(false);
       setDeletingTodoId(null);
       displaySuccessModal(
         "Todo Deleted Successfully!",
-        "Task has been deleted. (Important notice: Data is not persistent as JSONPlaceholder simulates this)"
+        "The todo has been removed. (Note: JSONPlaceholder simulates this; data is not persistent)"
       );
-    } catch (err) {
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : "Could not delete todo.";
       notification.error({
-        message: "Sorry, Delete Failed",
-        description: err.message || "Could not delete todo.",
+        message: "Delete Todo Failed",
+        description: errorMsg,
         placement: "topRight",
       });
     }
@@ -190,25 +215,23 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
         todo.title.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
+
     return filtered;
   }, [todos, filterStatus, searchTerm]);
 
   const indexOfLastTodo = currentPage * todosPerPage;
   const indexOfFirstTodo = indexOfLastTodo - todosPerPage;
-  const currentTodos = filteredAndSearchedTodos.slice(
-    indexOfFirstTodo,
-    indexOfLastTodo
-  );
+  const currentTodos = filteredAndSearchedTodos.slice(indexOfFirstTodo, indexOfLastTodo);
   const totalPages = Math.ceil(filteredAndSearchedTodos.length / todosPerPage);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, filterStatus]);
 
-  const paginate = (pageNumber) => setCurrentPage(pageNumber);
+  const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
 
   const renderPageNumbers = () => {
-    const pageNumbers = [];
+    const pageNumbers: (number | "...")[] = [];
     const maxPageButtons = 5;
 
     if (totalPages <= maxPageButtons) {
@@ -242,9 +265,7 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
         <button
           key={number}
           onClick={() => paginate(number)}
-          className={`pagination-button ${
-            currentPage === number ? "active" : ""
-          }`}
+          className={`pagination-button ${currentPage === number ? "active" : ""}`}
           aria-label={`Go to page ${number}`}
         >
           {number}
@@ -263,7 +284,7 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
 
   const filterMenu = (
     <Menu
-      onClick={({ key }) => setFilterStatus(key)}
+      onClick={({ key }) => setFilterStatus(key as "all" | "completed" | "incomplete")}
       selectedKeys={[filterStatus]}
       aria-label="Filter todos by status"
       items={[
@@ -276,7 +297,7 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
 
   if (loading) {
     return (
-      <div className="todo-list-container" role="status" aria-live="polite">
+      <div className="todo-list-container" role="status" aria-live="polite">  
         <div className="todo-list-wrapper">
           <div className="loading-state-container">
             <div className="loading-spinner"></div>
@@ -304,7 +325,7 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
     <main className="todo-list-container">
       <div className="todo-list-wrapper">
         <header className="todo-list-header">
-          <h2>Hot Girl Checklist</h2>
+          <h2>HOT GIRL CHECKLIST </h2>
           <div className="header-controls-row">
             <Button
               type="primary"
@@ -357,9 +378,7 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
 
         <section className="todo-items-grid" aria-live="polite">
           {currentTodos.length === 0 && !loading && !error ? (
-            <p className="no-todos-message">
-              Sorry, Nothing here. You either finished everything... or forgot to add them.
-            </p>
+            <p className="no-todos-message">No todos found matching your criteria.</p>
           ) : (
             currentTodos.map((todo) => (
               <div key={todo.id} className="todo-item-card">
@@ -399,7 +418,7 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
                     Delete
                   </Button>
                   <Link
-                    to={`/todos/${todo.id}`}
+                    href={`/todos/${todo.id}`}
                     className="action-button view-button"
                     aria-label={`View details for todo: ${todo.title}`}
                   >
@@ -411,7 +430,10 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
           )}
         </section>
 
-        <nav className="pagination-controls" aria-label="Pagination Navigation">
+        <nav
+          className="pagination-controls"
+          aria-label="Pagination Navigation"
+        >
           <button
             className="pagination-button"
             onClick={() => paginate(currentPage - 1)}
@@ -434,6 +456,7 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
         </nav>
       </div>
 
+      {/* Add Modal */}
       <Modal
         title="Add New Todo"
         open={isAddModalVisible}
@@ -445,40 +468,29 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
       >
         <Form
           form={addForm}
-          onFinish={handleAddTodo}
           layout="vertical"
-          initialValues={{ completed: false }}
+          onFinish={handleAddTodo}
+          aria-label="Add Todo Form"
         >
           <Form.Item
             name="title"
-            label="Todo Title"
+            label="Title"
             rules={[
-              { required: true, message: "What's the plan, bestie?" },
+              { required: true, message: "Please enter a todo title" },
+              { min: 3, message: "Title must be at least 3 characters long" },
             ]}
           >
-            <Input placeholder="e.g., Plan social media content" />
+            <Input placeholder="Enter todo title" aria-label="Todo title" />
           </Form.Item>
           <Form.Item>
-            <Button
-              type="primary"
-              htmlType="submit"
-              className="add-todo-modal-button"
-            >
+            <Button type="primary" htmlType="submit" block>
               Add Todo
-            </Button>
-            <Button
-              onClick={() => {
-                setIsAddModalVisible(false);
-                addForm.resetFields();
-              }}
-              style={{ marginLeft: 8 }}
-            >
-              Cancel
             </Button>
           </Form.Item>
         </Form>
       </Modal>
 
+      {/* Edit Modal */}
       <Modal
         title="Edit Todo"
         open={isEditModalVisible}
@@ -489,37 +501,38 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
         }}
         footer={null}
       >
-        <Form form={editForm} onFinish={handleUpdateTodo} layout="vertical">
+        <Form
+          form={editForm}
+          layout="vertical"
+          onFinish={handleUpdateTodo}
+          aria-label="Edit Todo Form"
+        >
           <Form.Item
             name="title"
-            label="Todo Title"
+            label="Title"
             rules={[
-              { required: true, message: "What's the plan, bestie?" },
+              { required: true, message: "Please enter a todo title" },
+              { min: 3, message: "Title must be at least 3 characters long" },
             ]}
           >
-            <Input placeholder="e.g., Make Bed" />
+            <Input placeholder="Edit todo title" aria-label="Edit todo title" />
           </Form.Item>
-          <Form.Item name="completed" valuePropName="checked">
-            <Checkbox>Completed</Checkbox>
+          <Form.Item
+            name="completed"
+            valuePropName="checked"
+            style={{ marginBottom: 0 }}
+          >
+            <Checkbox aria-label="Mark as completed">Completed</Checkbox>
           </Form.Item>
-          <Form.Item>
-            <Button type="primary" htmlType="submit">
+          <Form.Item style={{ marginTop: "1rem" }}>
+            <Button type="primary" htmlType="submit" block>
               Update Todo
-            </Button>
-            <Button
-              onClick={() => {
-                setIsEditModalVisible(false);
-                setEditingTodo(null);
-                editForm.resetFields();
-              }}
-              style={{ marginLeft: 8 }}
-            >
-              Cancel
             </Button>
           </Form.Item>
         </Form>
       </Modal>
 
+      {/* Delete Confirmation Modal */}
       <Modal
         title="Confirm Delete"
         open={isDeleteConfirmVisible}
@@ -529,35 +542,31 @@ const TodoList = ({ toggleTheme, currentTheme }) => {
           setDeletingTodoId(null);
         }}
         okText="Delete"
+        okButtonProps={{ danger: true }}
         cancelText="Cancel"
-        okButtonProps={{ type: "danger" }}
+        aria-label="Confirm delete modal"
       >
-        <p>
-           Delete it like you delete red flags?
-        </p>
+        <p>Are you sure you want to delete this todo?</p>
       </Modal>
 
+      {/* Success Modal */}
       <Modal
         open={showSuccessModal}
-        title={successModalTitle}
         onCancel={() => setShowSuccessModal(false)}
         footer={[
-          <Button
-            key="ok"
-            type="primary"
-            onClick={() => setShowSuccessModal(false)}
-          >
-            OK
+          <Button key="close" type="primary" onClick={() => setShowSuccessModal(false)}>
+            Close
           </Button>,
         ]}
-        centered
+        aria-label="Success modal"
       >
-        <div style={{ textAlign: "center", marginBottom: "20px" }}>
-          <CheckCircleOutlined style={{ fontSize: "48px", color: "#28a745" }} />
+        <div className="success-modal-content">
+          <CheckCircleOutlined
+            style={{ fontSize: "48px", color: "#52c41a", marginBottom: "16px" }}
+          />
+          <h2>{successModalTitle}</h2>
+          <p>{successModalMessage}</p>
         </div>
-        <p style={{ textAlign: "center", fontSize: "1.1em", color: "#333333" }}>
-          {successModalMessage}
-        </p>
       </Modal>
     </main>
   );
