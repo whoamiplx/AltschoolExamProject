@@ -1,0 +1,70 @@
+/* Modified index.css with pastel theme */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Caveat:wght@400;700&display=swap');
+
+:root {
+    --bg-primary: #fff7f1;
+    --bg-surface: #ffffff;
+    --border-light: #e6d9d1;
+    --bg-input: #fcefe9;
+    --text-dark: #4e4e4e;
+    --text-medium: #8a7f78;
+    --text-light: #ffffff;
+    --text-black: #333333;
+    --text-link: #6b9ac4;
+
+    --shadow-small: rgba(0, 0, 0, 0.04);
+    --shadow-medium: rgba(0, 0, 0, 0.08);
+    --shadow-strong: rgba(0, 0, 0, 0.12);
+
+    --card-bg-color: #ffe1e9;
+    --card-border-color: #fbc4d5;
+
+    --accent-green: #a8d5ba;
+    --accent-green-dark: #8bc9a1;
+    --accent-red: #e63f3fbf;
+    --accent-red-dark: #e18383;
+    --accent-blue: #61adec;
+    --accent-blue-dark: #9bc8f2;
+
+    --status-completed-color: #9fc9eb;
+    --status-pending-color: #d3a4f4;
+}
+
+html[data-theme='dark'] {
+    --bg-primary: #2d2d2d;
+    --bg-surface: #3b3b3b;
+    --border-light: #4c4c4c;
+    --bg-input: #4a4a4a;
+    --text-dark: #e0e0e0;
+    --text-medium: #a0a0a0;
+    --text-light: #2d2d2d;
+    --text-black: #ffffff;
+    --text-link: #9fc9eb;
+
+    --shadow-small: rgba(255, 255, 255, 0.05);
+    --shadow-medium: rgba(255, 255, 255, 0.08);
+    --shadow-strong: rgba(255, 255, 255, 0.12);
+
+    --card-bg-color: #524f81;
+    --card-border-color: #726d98;
+
+    --accent-green: #b9e4c9;
+    --accent-green-dark: #94d0ae;
+    --accent-red: #f5b4b4;
+    --accent-red-dark: #e79999;
+    --accent-blue: #b5d8f5;
+    --accent-blue-dark: #9bc8f2;
+
+    --status-completed-color: #a8cdee;
+    --status-pending-color: #d3a4f4;
+}
+
+body {
+    margin: 0;
+    font-family: 'Times New Roman', Times, serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg-primary);
+    color: var(--text-dark);
+    transition: background-color 0.3s ease, color;
+}
